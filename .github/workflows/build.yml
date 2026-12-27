@@ -1,0 +1,43 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Build EXE with PyInstaller
+        run: |
+          pyinstaller --noconfirm --windowed --onedir `
+            --name "ImageToText_OCR" `
+            --collect-all customtkinter `
+            --collect-all tkinterdnd2 `
+            --collect-all pillow_heif `
+            --collect-all easyocr `
+            ocr_app.py
+
+      - name: Zip Output
+        run: |
+          Compress-Archive -Path "dist\ImageToText_OCR\*" -DestinationPath "ImageToText_OCR_Windows.zip"
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ImageToText_OCR_Windows
+          path: ImageToText_OCR_Windows.zip
