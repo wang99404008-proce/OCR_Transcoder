@@ -540,13 +540,25 @@ class ImageOCRApp(DnDCTk):
     # ---------- OCR 核心（自動偵測 GPU / CPU）----------
     def _get_reader(self, lang_key):
         langs, _, _ = LANG_OPTIONS[lang_key]
-        cache_key = ",".join(langs)  # 英文/數字 與 純數字模式 共用同一個 en 模型
+        cache_key = ",".join(langs)
         if cache_key not in self.readers:
             import torch
             use_gpu = torch.cuda.is_available()
             mode_text = "GPU 加速" if use_gpu else "CPU"
             self.after(0, lambda: self.status_label.configure(text=f"載入 {lang_key} 模型中 ({mode_text})..."))
-            self.readers[cache_key] = easyocr.Reader(langs, gpu=use_gpu)
+
+            # 取得 .exe 或腳本所在資料夾的 models 子資料夾
+            base_dir = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent
+            model_dir = base_dir / "models"
+            model_dir.mkdir(exist_ok=True)
+
+            # 指定模型目錄並關閉自動下載（完全離線）
+            self.readers[cache_key] = easyocr.Reader(
+                langs,
+                gpu=use_gpu,
+                model_storage_directory=str(model_dir),
+                download_enabled=False,
+            )
         return self.readers[cache_key]
 
     def _run_ocr_on_path(self, path_str, lang_key):
