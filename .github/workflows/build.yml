@@ -1,4 +1,4 @@
-name: Build Windows EXE
+name: Build Windows EXE (Offline + GPU)
 
 on:
   push:
@@ -20,8 +20,14 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
+          # 安裝支援 CUDA 11.8 的 PyTorch（對應 NVIDIA Quadro P2000 加速）
+          # 若想縮小打包體積、改用純 CPU 版，可將下面這行刪除
           pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
           pip install -r requirements.txt
+
+      - name: Pre-download EasyOCR Models
+        run: |
+          python -c "import easyocr; [easyocr.Reader(l, gpu=False, model_storage_directory='models') for l in [['ch_tra','en'], ['en'], ['ja','en'], ['ko','en']]]"
 
       - name: Build EXE with PyInstaller
         run: |
@@ -32,6 +38,7 @@ jobs:
             --collect-all pillow_heif `
             --collect-all easyocr `
             ocr_app.py
+          Copy-Item -Path "models" -Destination "dist\ImageToText_OCR\models" -Recurse
 
       - name: Zip Output
         run: |
