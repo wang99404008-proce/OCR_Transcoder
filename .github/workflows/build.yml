@@ -26,8 +26,11 @@ jobs:
           pip install -r requirements.txt
 
       - name: Pre-download EasyOCR Models
+        env:
+          PYTHONIOENCODING: utf-8
         run: |
-          python -c "import easyocr; [easyocr.Reader(l, gpu=False, model_storage_directory='models') for l in [['ch_tra','en'], ['en'], ['ja','en'], ['ko','en']]]"
+          New-Item -ItemType Directory -Force -Path "models" | Out-Null
+          python -c "import easyocr; [easyocr.Reader(l, gpu=False, model_storage_directory='models', verbose=False) for l in [['ch_tra','en'], ['en'], ['ja','en'], ['ko','en']]]"
 
       - name: Build EXE with PyInstaller
         run: |
